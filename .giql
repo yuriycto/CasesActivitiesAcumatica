@@ -1,0 +1,53 @@
+FROM [PX.Objects.CR.CRCase] AS Case
+LEFT JOIN [PX.Objects.CR.CRActivity] AS Act
+  ON Act.RefNoteID = Case.NoteID
+
+LEFT JOIN [PX.Objects.CR.BAccount] AS Customer
+  ON Case.CustomerID = Customer.BAccountID
+
+/* Case owner: Case.OwnerID (INT) -> EPEmployee.BAccountID (INT) */
+LEFT JOIN [PX.Objects.EP.EPEmployee] AS EmpC
+  ON EmpC.BAccountID = Case.OwnerID
+/* (optional) Case owner username via Users */
+LEFT JOIN [PX.SM.Users] AS UsrC
+  ON UsrC.pKID = EmpC.UserID
+
+/* Activity owner: Act.OwnerID (INT) -> EPEmployee.BAccountID (INT) */
+LEFT JOIN [PX.Objects.EP.EPEmployee] AS EmpA
+  ON EmpA.BAccountID = Act.OwnerID
+/* (optional) Activity owner username via Users */
+LEFT JOIN [PX.SM.Users] AS UsrA
+  ON UsrA.pKID = EmpA.UserID
+
+-- WHERE (1 = 1)
+-- AND (Act.StartDate >= @from OR Act.NoteID IS NULL)   -- keeps cases with no activities
+
+ORDER BY
+  Case.CaseCD,
+  Act.StartDate
+
+SELECT
+  /* Case fields */
+  Case.CaseCD,
+  Case.Subject,
+  Case.Status,
+  Case.Priority,
+  Case.CaseClassID,
+  Case.OwnerID,
+  EmpC.AcctName,            -- Case owner name
+  -- UsrC.Username,         -- (optional) Case owner username
+  Case.CustomerID,
+  Customer.AcctName,
+  Case.CreatedDateTime,
+  Case.LastModifiedDateTime,
+
+  /* Activity fields (null when no activity) */
+  Act.Subject,
+  Act.ClassID,
+  Act.UIStatus,
+  Act.StartDate,
+  Act.CreatedDateTime,
+  Act.LastModifiedDateTime,
+  Act.OwnerID,
+  EmpA.AcctName             -- Activity owner name
+  -- UsrA.Username          -- (optional) Activity owner username
